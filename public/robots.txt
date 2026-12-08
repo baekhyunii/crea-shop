@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /secure-admin-panel/
+Disallow: /api/
+Disallow: /_next/
+
+Sitemap: https://www.creashop.com/sitemap.xml

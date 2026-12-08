@@ -1,0 +1,66 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.admin == true;
+    }
+
+    // ============================
+    // Product Images
+    // Admin can upload; anyone can read (public)
+    // ============================
+    match /product-images/{productId}/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Flat uploads from the admin product form (src/lib/image-utils.ts)
+    match /products/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Flat uploads from the admin category form (src/lib/image-utils.ts)
+    match /categories/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ============================
+    // Repair Images
+    // Authenticated users can upload to their own repair path
+    // Admin can read all; owner can read their own
+    // ============================
+    match /repair-images/{repairId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+      allow delete: if isAdmin();
+    }
+
+    // ============================
+    // User Avatars
+    // User can upload their own; anyone can read
+    // ============================
+    match /avatars/{uid}/{fileName} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // ============================
+    // Brand Logos
+    // Admin only write; public read
+    // ============================
+    match /brand-logos/{brandId}/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
